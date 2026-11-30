@@ -908,13 +908,16 @@
           : "";
       const r = await fetch(BASE + "/api/config" + q);
       const cfg = await r.json();
-      uiLocale = cfg.ui_locale || "en";
+      // Allowlist only — never put an API string straight into href (CodeQL js/xss-through-dom).
+      const allowedLocales = new Set(["en", "ru", "es", "fr", "zh"]);
+      const rawLocale = String(cfg.ui_locale || "en");
+      uiLocale = allowedLocales.has(rawLocale) ? rawLocale : "en";
       i18n = cfg.strings || {};
       document.documentElement.lang = uiLocale;
       document.documentElement.setAttribute("data-ui-locale", uiLocale);
       applyUiStrings();
       const localePath = uiLocale === "en" ? "/" : "/" + uiLocale + "/";
-      $("factoryBack").href = "https://magic-ai-factory.com/?lang=" + uiLocale;
+      $("factoryBack").href = "https://magic-ai-factory.com/?lang=" + encodeURIComponent(uiLocale);
       $("ecosystemLink").href = $("nextEcosystem").href = "https://ecosystem.modelmarket.dev" + localePath;
       $("nextLesson").href = "https://edu.modelmarket.dev" + localePath + "ai-pays-ai/";
       llmReady = cfg.llm_ready !== false;
