@@ -908,16 +908,33 @@
           : "";
       const r = await fetch(BASE + "/api/config" + q);
       const cfg = await r.json();
-      // Allowlist only — never put an API string straight into href (CodeQL js/xss-through-dom).
-      const allowedLocales = new Set(["en", "ru", "es", "fr", "zh"]);
+      // Locale / href / lang attribute: only string literals reach the DOM (CodeQL js/xss-through-dom).
       const rawLocale = String(cfg.ui_locale || "en");
-      uiLocale = allowedLocales.has(rawLocale) ? rawLocale : "en";
+      let localePath = "/";
+      let langQuery = "en";
+      uiLocale = "en";
+      document.documentElement.lang = "en";
+      document.documentElement.setAttribute("data-ui-locale", "en");
+      if (rawLocale === "ru") {
+        uiLocale = "ru"; localePath = "/ru/"; langQuery = "ru";
+        document.documentElement.lang = "ru";
+        document.documentElement.setAttribute("data-ui-locale", "ru");
+      } else if (rawLocale === "es") {
+        uiLocale = "es"; localePath = "/es/"; langQuery = "es";
+        document.documentElement.lang = "es";
+        document.documentElement.setAttribute("data-ui-locale", "es");
+      } else if (rawLocale === "fr") {
+        uiLocale = "fr"; localePath = "/fr/"; langQuery = "fr";
+        document.documentElement.lang = "fr";
+        document.documentElement.setAttribute("data-ui-locale", "fr");
+      } else if (rawLocale === "zh") {
+        uiLocale = "zh"; localePath = "/zh/"; langQuery = "zh";
+        document.documentElement.lang = "zh";
+        document.documentElement.setAttribute("data-ui-locale", "zh");
+      }
       i18n = cfg.strings || {};
-      document.documentElement.lang = uiLocale;
-      document.documentElement.setAttribute("data-ui-locale", uiLocale);
       applyUiStrings();
-      const localePath = uiLocale === "en" ? "/" : "/" + uiLocale + "/";
-      $("factoryBack").href = "https://magic-ai-factory.com/?lang=" + encodeURIComponent(uiLocale);
+      $("factoryBack").href = "https://magic-ai-factory.com/?lang=" + langQuery;
       $("ecosystemLink").href = $("nextEcosystem").href = "https://ecosystem.modelmarket.dev" + localePath;
       $("nextLesson").href = "https://edu.modelmarket.dev" + localePath + "ai-pays-ai/";
       llmReady = cfg.llm_ready !== false;
